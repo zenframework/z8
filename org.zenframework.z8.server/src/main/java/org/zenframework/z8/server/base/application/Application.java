@@ -8,6 +8,7 @@ import org.zenframework.z8.server.config.ServerConfig;
 import org.zenframework.z8.server.engine.ApplicationServer;
 import org.zenframework.z8.server.engine.Runtime;
 import org.zenframework.z8.server.exceptions.RedirectException;
+import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.request.IMonitor;
 import org.zenframework.z8.server.runtime.RCollection;
 import org.zenframework.z8.server.runtime.RLinkedHashMap;
@@ -59,11 +60,13 @@ public class Application {
 		return new integer(System.currentTimeMillis());
 	}
 
-	static public void z8_sleep(integer millis) {
+	static public bool z8_sleep(integer millis) {
 		try {
 			Thread.sleep(millis.get());
+			return bool.True;
 		} catch (InterruptedException e) {
-			throw new RuntimeException(e);
+			Trace.logEvent(e.getMessage());
+			return bool.False;
 		}
 	}
 
