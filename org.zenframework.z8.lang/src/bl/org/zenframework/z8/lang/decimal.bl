@@ -12,6 +12,9 @@ public final class decimal extends primary {
 	static public decimal Min;
 	static public decimal Max;
 
+	static public decimal Zero;
+	static public decimal NaN;
+
 	public operator string();
 	public operator sql_decimal();
 

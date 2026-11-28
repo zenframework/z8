@@ -10,7 +10,9 @@ Z8.define('Z8.data.field.Float', {
 		if(String.isEmpty(value))
 			return 0;
 
-		value = parseFloat(value);
-		return isNaN(value) ? 0 : value;
+		//value = parseFloat(value);
+		//return isNaN(value) ? 0 : value;
+
+		return parseFloat(value);
 	}
 });

@@ -136,10 +136,20 @@ public class Cursor {
 	}
 
 	private decimal getDecimal(int position, Field field) throws SQLException {
-		BigDecimal value = resultSet.getBigDecimal(position);
-		boolean wasNull = value == null || wasNull();
+		// TODO NaN
+		BigDecimal value = null;
+		boolean isNaN = false;
+		try {
+			value = resultSet.getBigDecimal(position);
+		} catch (SQLException e) {
+			isNaN = Double.isNaN(resultSet.getDouble(position));
+			if (!isNaN)
+				throw e;
+		}
+
+		boolean wasNull = !isNaN && value == null || wasNull();
 		field.setWasNull(wasNull);
-		return !wasNull ? new decimal(value) : decimal.Zero;
+		return !wasNull ? (isNaN ? decimal.NaN : new decimal(value)) : decimal.Zero;
 	}
 
 	public geometry getGeometry(int position) throws SQLException {
