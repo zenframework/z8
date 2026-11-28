@@ -1,5 +1,7 @@
 package org.zenframework.z8.server.math;
 
+import java.util.Random;
+
 import org.zenframework.z8.server.types.date;
 import org.zenframework.z8.server.types.datespan;
 import org.zenframework.z8.server.types.decimal;
@@ -79,5 +81,9 @@ public class Math {
 
 	static public decimal z8_random() {
 		return new decimal(java.lang.Math.random());
+	}
+
+	static public integer z8_random(integer bound) {
+		return new integer(new Random().nextInt(bound.getInt()));
 	}
 }

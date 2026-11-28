@@ -26,4 +26,11 @@ public final class Math {
 	*
 	*/
 	static public decimal random();
+
+	/**
+	* Returns a pseudorandom, uniformly distributed {@code int} value
+	* between 0 (inclusive) and the specified value (exclusive)
+	*/
+	static public int random(int bound);
+
 }
