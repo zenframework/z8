@@ -8,7 +8,10 @@ import org.zenframework.z8.server.runtime.IObject;
 import org.zenframework.z8.server.runtime.OBJECT;
 import org.zenframework.z8.server.runtime.RCollection;
 import org.zenframework.z8.server.types.bool;
+import org.zenframework.z8.server.types.date;
+import org.zenframework.z8.server.types.datespan;
 import org.zenframework.z8.server.types.decimal;
+import org.zenframework.z8.server.types.integer;
 import org.zenframework.z8.server.types.primary;
 import org.zenframework.z8.server.types.string;
 
@@ -68,26 +71,66 @@ public class Eval extends OBJECT {
 		return errors;
 	}
 
+	public primary z8_evaluatePrimary(string expression) {
+		Value value = this.expression.evaluateExpression(expression.get());
+
+		if (!value.isEvaluated())
+			throw new IllegalStateException("Evaluation error: " + value);
+
+		Object result = value.get();
+
+		if (result instanceof primary)
+			return (primary) result;
+
+
+		throw new IllegalStateException("Decimal result expected: " + result);
+	}
+
 	public decimal z8_evaluateDecimal(string expression) {
-		Value result = this.expression.evaluateExpression(expression.get());
+		Value value = this.expression.evaluateExpression(expression.get());
 
-		if (!result.isEvaluated())
-			throw new IllegalStateException("Evaluation error: " + result);
+		if (!value.isEvaluated())
+			throw new IllegalStateException("Evaluation error: " + value);
 
-		if (result.get() instanceof decimal)
-			return (decimal) result.get();
+		Object result = value.get();
+
+		if (result instanceof decimal)
+			return (decimal) result;
+		if (result instanceof integer)
+			return ((integer) result).decimal();
+		if (result instanceof date)
+			return ((date) result).z8_ticks().decimal();
+		if (result instanceof datespan)
+			return ((datespan) result).z8_milliseconds().decimal();
+		if (result instanceof bool)
+			return ((bool) result).get() ? new decimal(1) : decimal.Zero;
+		if (result instanceof string)
+			return new decimal((string) result);
+
 
 		throw new IllegalStateException("Decimal result expected: " + result);
 	}
 
 	public bool z8_evaluateBoolean(string expression) {
-		Value result = this.expression.evaluateExpression(expression.get());
+		Value value = this.expression.evaluateExpression(expression.get());
 
-		if (!result.isEvaluated())
-			throw new IllegalStateException("Evaluation error: " + result);
+		if (!value.isEvaluated())
+			throw new IllegalStateException("Evaluation error: " + value);
 
-		if (result.get() instanceof bool)
-			return (bool) result.get();
+		Object result = value.get();
+
+		if (result instanceof bool)
+			return (bool) result;
+		if (result instanceof decimal)
+			return new bool(((decimal) result).round());
+		if (result instanceof integer)
+			return new bool((integer) result);
+		if (result instanceof date)
+			return new bool(((date) result).z8_ticks());
+		if (result instanceof datespan)
+			return new bool(((datespan) result).z8_milliseconds());
+		if (result instanceof string)
+			return new bool(((string) result).get());
 
 		throw new IllegalStateException("Boolean result expected: " + result);
 	}
@@ -96,4 +139,5 @@ public class Eval extends OBJECT {
 		Object result = expression != null ? this.expression.evaluateText(expression.get()) : null;
 		return new string(result == null ? "null" : result.toString());
 	}
+
 }

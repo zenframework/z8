@@ -14,7 +14,9 @@ public class Eval extends Object {
 
 	public string[] getErrors();
 
+	public primary evaluatePrimary(string expression);
 	public bool evaluateDecimal(string expression);
 	public bool evaluateBoolean(string expression);
+
 	public string evaluateText(string expression);
 }
