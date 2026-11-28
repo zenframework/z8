@@ -2,10 +2,12 @@ package org.zenframework.z8.server.base.json;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.zenframework.z8.server.base.json.parser.JsonArray;
 import org.zenframework.z8.server.base.json.parser.JsonObject;
+import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.runtime.IObject;
 import org.zenframework.z8.server.runtime.META;
 import org.zenframework.z8.server.runtime.OBJECT;
@@ -28,6 +30,8 @@ public class JsonEntity extends OBJECT {
 		}
 	}
 
+	private final org.zenframework.z8.server.json.parser.JsonObject unparsed = new org.zenframework.z8.server.json.parser.JsonObject();
+
 	public JsonEntity(IObject container) {
 		super(container);
 	}
@@ -38,6 +42,10 @@ public class JsonEntity extends OBJECT {
 
 	public void operatorAssign(string source) {
 		objectFromJson(this, new org.zenframework.z8.server.json.parser.JsonObject(source.get()));
+	}
+
+	public org.zenframework.z8.server.json.parser.JsonObject unparsed() {
+		return unparsed;
 	}
 
 	public org.zenframework.z8.server.json.parser.JsonObject toJson() {
@@ -90,22 +98,25 @@ public class JsonEntity extends OBJECT {
 		return JsonArray.getJsonArray(toJsonArray(array));
 	}
 
-	@SuppressWarnings({ "rawtypes", "unchecked" })
+	@SuppressWarnings({ "rawtypes" })
 	private static Object toJsonValue(Object value) {
 		if (value instanceof primary)
 			return value;
 
-		if (value instanceof JsonObject.CLASS)
-			return ((JsonObject.CLASS<? extends JsonObject>) value).get().get();
+		if (value instanceof org.zenframework.z8.server.runtime.CLASS)
+			value = ((org.zenframework.z8.server.runtime.CLASS) value).get();
 
-		if (value instanceof JsonArray.CLASS)
-			return ((JsonArray.CLASS<? extends JsonArray>) value).get().get();
+		if (value instanceof JsonObject)
+			return ((JsonObject) value).get();
 
-		if (value instanceof JsonEntity.CLASS)
-			return ((JsonEntity.CLASS<? extends JsonEntity>) value).get().toJson();
+		if (value instanceof JsonArray)
+			return ((JsonArray) value).get();
 
-		if (value instanceof OBJECT.CLASS)
-			return objectToJson(((OBJECT.CLASS) value).get());
+		if (value instanceof JsonEntity)
+			return ((JsonEntity) value).toJson();
+
+		if (value instanceof OBJECT)
+			return objectToJson((OBJECT) value);
 
 		if (value instanceof RCollection)
 			return arrayToJson((RCollection) value);
@@ -129,6 +140,9 @@ public class JsonEntity extends OBJECT {
 				if (jsonValue != null)
 					json.set(getName(field), jsonValue);
 			}
+
+			if (object instanceof JsonEntity)
+				json.putAll(((JsonEntity) object).unparsed());
 
 			return json;
 		} catch (Exception e) {
@@ -171,40 +185,59 @@ public class JsonEntity extends OBJECT {
 
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	private static Object fromJsonValue(OBJECT parent, Object jsonValue, META meta) {
-		if (jsonValue == null)
-			return null;
-
 		switch (meta.getType()) {
+
 		case Primary:
 			return org.zenframework.z8.server.json.parser.JsonObject.asType(jsonValue, meta.getJavaClass());
+
 		case Object:
+			if (jsonValue == null)
+				return null;
+
 			OBJECT object = ((OBJECT.CLASS<? extends OBJECT>) meta.newObject(parent)).get();
+
 			if (object instanceof JsonEntity)
 				return ((JsonEntity) object).fromJson(org.zenframework.z8.server.json.parser.JsonObject.asJsonObject(jsonValue)).getCLASS();
 			if (object instanceof JsonObject)
 				return JsonObject.getJsonObject(org.zenframework.z8.server.json.parser.JsonObject.asJsonObject(jsonValue));
 			if (object instanceof JsonArray)
 				return JsonArray.getJsonArray(org.zenframework.z8.server.json.parser.JsonObject.asJsonArray(jsonValue));
+
 			return objectFromJson(object, org.zenframework.z8.server.json.parser.JsonObject.asJsonObject(jsonValue)).getCLASS();
+
 		case Array:
 			return arrayFromJson(parent, (RCollection) meta.newObject(parent),
 					org.zenframework.z8.server.json.parser.JsonObject.asJsonArray(jsonValue));
+
 		case Map:
 			return mapFromJson(parent, (RLinkedHashMap) meta.newObject(parent),
 					org.zenframework.z8.server.json.parser.JsonObject.asJsonObject(jsonValue));
+
 		default:
 			throw new IllegalStateException(meta.getType().toString());
 		}
 	}
 
 	private static OBJECT objectFromJson(OBJECT object, org.zenframework.z8.server.json.parser.JsonObject json) {
+		Map<String, Object> data = new HashMap<String, Object>(json);
+
 		try {
 			for (Field field : object.getClass().getFields()) {
 				if (!isJsonField(field))
 					continue;
 
 				String key = getName(field);
-				field.set(object, json.containsKey(key) ? fromJsonValue(object, json.get(key), META.get(object, field)) : null);
+				field.set(object, fromJsonValue(object, data.remove(key), META.get(object, field)));
+			}
+
+			if (!data.isEmpty()) {
+				if (object instanceof JsonEntity) {
+					org.zenframework.z8.server.json.parser.JsonObject unparsed = ((JsonEntity) object).unparsed();
+					unparsed.clear();
+					unparsed.putAll(data);
+				} else {
+					Trace.logEvent("JSON entity parsing. Unused fields:\n" + data);
+				}
 			}
 
 			return object;
@@ -215,6 +248,9 @@ public class JsonEntity extends OBJECT {
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	private static RCollection arrayFromJson(OBJECT parent, RCollection array, org.zenframework.z8.server.json.parser.JsonArray json) {
+		if (json == null)
+			return array;
+
 		META valueMeta = array.getMeta().getValueMeta();
 
 		for (int i = 0; i < json.size(); i++)
@@ -224,8 +260,10 @@ public class JsonEntity extends OBJECT {
 	}
 
 	@SuppressWarnings({ "unchecked", "rawtypes" })
-	private static RLinkedHashMap mapFromJson(OBJECT parent, RLinkedHashMap map,
-			org.zenframework.z8.server.json.parser.JsonObject json) {
+	private static RLinkedHashMap mapFromJson(OBJECT parent, RLinkedHashMap map, org.zenframework.z8.server.json.parser.JsonObject json) {
+		if (json == null)
+			return map;
+
 		META valueMeta = map.getMeta().getValueMeta();
 
 		for (Map.Entry<String, Object> entry : json.entrySet())
@@ -236,7 +274,11 @@ public class JsonEntity extends OBJECT {
 
 	private static String getName(Field field) {
 		String name = field.getName();
-		return name.charAt(0) == '_' ? name.substring(1) : name;
+
+		if (name.charAt(0) == '_')
+			name = name.substring(1);
+
+		return name.replace("_pt_", ".");
 	}
 
 	private static boolean isJsonField(Field field) {

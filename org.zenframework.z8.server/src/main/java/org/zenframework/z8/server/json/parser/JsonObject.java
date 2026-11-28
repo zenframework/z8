@@ -463,13 +463,13 @@ public class JsonObject extends HashMap<String, Object> {
 	}
 
 	public static JsonObject asJsonObject(Object object) {
-		if (object instanceof JsonObject)
+		if (object == null || object instanceof JsonObject)
 			return (JsonObject) object;
 		throw new RuntimeException(asString(object) + " is not a JsonObject");
 	}
 
 	public static JsonArray asJsonArray(Object object) {
-		if (object instanceof JsonArray)
+		if (object == null || object instanceof JsonArray)
 			return (JsonArray) object;
 		throw new RuntimeException(asString(object) + " is not a JsonArray");
 	}
