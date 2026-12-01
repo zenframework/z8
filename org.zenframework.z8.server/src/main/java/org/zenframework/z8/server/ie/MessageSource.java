@@ -400,7 +400,7 @@ public class MessageSource implements RmiSerializable, Serializable {
 
 		return new string(new JsonArray(files).toString());
 	}
-	
+
 	public boolean isExportAll() {
 		return exportAll;
 	}
@@ -411,5 +411,9 @@ public class MessageSource implements RmiSerializable, Serializable {
 
 	public void setSkipFiles(boolean skipFiles) {
 		this.skipFiles = skipFiles;
+	}
+
+	public boolean isSkipFiles() {
+		return skipFiles;
 	}
 }

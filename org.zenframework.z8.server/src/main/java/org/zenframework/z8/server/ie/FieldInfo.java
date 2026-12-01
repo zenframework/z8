@@ -24,6 +24,11 @@ public class FieldInfo implements RmiSerializable, Serializable {
 		this.value = field.get();
 	}
 
+	public FieldInfo(String name, primary value) {
+		this.name = name;
+		this.value = value;
+	}
+
 	public String name() {
 		return name;
 	}
