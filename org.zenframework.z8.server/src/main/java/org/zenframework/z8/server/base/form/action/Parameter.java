@@ -42,7 +42,6 @@ public class Parameter extends OBJECT implements IParameter {
 	protected FieldType type = FieldType.None;
 	protected Object value = new string(); // primary or RCollection<primary>
 	protected bool visible = bool.True;
-	protected string ui = new string();
 
 	public Parameter(IObject container) {
 		super(container);
@@ -133,8 +132,7 @@ public class Parameter extends OBJECT implements IParameter {
 
 		writer.startObject(Json.field);
 		writer.writeProperty(Json.header, text);
-		if(!ui.isEmpty())
-			writer.writeProperty(Json.ui, ui);
+		writer.writeProperty(Json.ui, ui());
 
 		if(source != null) {
 			source.get().writeMeta(writer);
@@ -195,12 +193,6 @@ public class Parameter extends OBJECT implements IParameter {
 		parameter.get().text = name;
 		parameter.get().type = type;
 		parameter.get().visible = visible;
-		return parameter;
-	}
-
-	static public Parameter.CLASS<? extends Parameter> z8_create(string name, FieldType type, bool visible, string ui) {
-		Parameter.CLASS<? extends Parameter> parameter = z8_create(name, type, visible);
-		parameter.get().ui = ui;
 		return parameter;
 	}
 

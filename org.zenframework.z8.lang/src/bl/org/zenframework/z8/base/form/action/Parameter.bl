@@ -16,7 +16,6 @@ public class Parameter extends Object {
 
 	static public Parameter create(string text, FieldType type);
 	static public Parameter create(string text, FieldType type, bool visible);
-	static public Parameter create(string text, FieldType type, bool visible, string uiClass);
 	static public Parameter create(string text, ParameterSource source);
 
 	static public Parameter create(string text, primary value, bool visible);
