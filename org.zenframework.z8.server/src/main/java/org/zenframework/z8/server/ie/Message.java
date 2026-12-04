@@ -446,7 +446,9 @@ abstract public class Message extends OBJECT implements RmiSerializable, Seriali
 					if (event != ConnectionEvent.Release)
 						return;
 					connection.removeListener(this);
-					Domains.newInstance().updateLastMessage(TouchedDomains.get(), new date());
+					Set<String> domains = TouchedDomains.get();
+					TouchedDomains.remove();
+					Domains.newInstance().updateLastMessage(domains, new date());
 				}
 			});
 		}
