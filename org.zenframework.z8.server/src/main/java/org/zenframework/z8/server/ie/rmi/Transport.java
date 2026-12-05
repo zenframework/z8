@@ -6,6 +6,7 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -81,7 +82,7 @@ public class Transport implements Runnable {
 
 	static public Set<String> getActiveAddresses() {
 		synchronized(lock) {
-			return workers.keySet();
+			return new HashSet<String>(workers.keySet());
 		}
 	}
 
@@ -127,15 +128,17 @@ public class Transport implements Runnable {
 			}
 
 			debug("{0}. Messages (prepared/sent): {1}/{2}", success ? "finished successfully" : "interrupted", messagesPrepared, messagesSent);
-
-			if (success && messagesEmpty && transportEmpty) {
-				Domains.newInstance().updateLastMessage(domain, date.Min);
-				debug("{0}. Queues empty. Reset lastMessageAt date");
-			}
 		} catch (Throwable e) {
 			debug("failed. Messages (prepared/sent): {0}/{1}", messagesPrepared, messagesSent);
 			error(e, "error: " + e.getMessage());
 		} finally {
+			try {
+				Domains.newInstance().updateLastSend(domain, new date());
+				debug("lastSendAt updated");
+			} catch (Throwable e) {
+				error(e, "failed to update lastSendAt");
+			}
+
 			Scheduler.unregister(ApplicationServer.getDatabase(), thread);
 			Transport.unregister(this);
 			ConnectionManager.release();
