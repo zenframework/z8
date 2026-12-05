@@ -3,16 +3,23 @@ package org.zenframework.z8.server.base.table.system;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.zenframework.z8.server.base.query.Query;
 import org.zenframework.z8.server.base.table.Table;
+import org.zenframework.z8.server.base.table.value.Aggregation;
 import org.zenframework.z8.server.base.table.value.BoolField;
 import org.zenframework.z8.server.base.table.value.DatespanExpression;
 import org.zenframework.z8.server.base.table.value.DatetimeField;
+import org.zenframework.z8.server.base.table.value.Expression;
 import org.zenframework.z8.server.base.table.value.Field;
 import org.zenframework.z8.server.base.table.value.Link;
 import org.zenframework.z8.server.base.table.value.StringField;
@@ -20,11 +27,14 @@ import org.zenframework.z8.server.base.table.value.TextField;
 import org.zenframework.z8.server.config.ServerConfig;
 import org.zenframework.z8.server.db.Connection;
 import org.zenframework.z8.server.db.ConnectionManager;
+import org.zenframework.z8.server.db.FieldType;
 import org.zenframework.z8.server.db.sql.SqlToken;
 import org.zenframework.z8.server.db.sql.expressions.And;
 import org.zenframework.z8.server.db.sql.expressions.Is;
+import org.zenframework.z8.server.db.sql.expressions.IsNot;
 import org.zenframework.z8.server.db.sql.functions.If;
 import org.zenframework.z8.server.db.sql.functions.InVector;
+import org.zenframework.z8.server.db.sql.functions.IsNull;
 import org.zenframework.z8.server.db.sql.functions.string.EqualsIgnoreCase;
 import org.zenframework.z8.server.db.sql.functions.string.Lower;
 import org.zenframework.z8.server.engine.ApplicationServer;
@@ -33,7 +43,6 @@ import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.resources.Resources;
 import org.zenframework.z8.server.runtime.IClass;
 import org.zenframework.z8.server.runtime.IObject;
-import org.zenframework.z8.server.runtime.RCollection;
 import org.zenframework.z8.server.security.Domain;
 import org.zenframework.z8.server.types.bool;
 import org.zenframework.z8.server.types.date;
@@ -41,7 +50,6 @@ import org.zenframework.z8.server.types.datespan;
 import org.zenframework.z8.server.types.guid;
 import org.zenframework.z8.server.types.integer;
 import org.zenframework.z8.server.types.string;
-import org.zenframework.z8.server.types.sql.sql_bool;
 import org.zenframework.z8.server.types.sql.sql_datespan;
 import org.zenframework.z8.server.utils.ProxyUtils;
 
@@ -322,24 +330,71 @@ public class Domains extends Table {
 		return result;
 	}
 
-	public List<String> getExpiredAddresses(int limit, Collection<String> excludes) {
-		List<String> result = new ArrayList<String>(limit);
-		StringField address = this.address.get();
-		RCollection<string> notIn = new RCollection<string>();
+	public List<String> getAddressesWithPendingWork(int limit, Collection<String> activeAddresses) {
+		if (limit <= 0)
+			return Collections.emptyList();
 
-		for (String exclude : excludes)
-			notIn.add(new string(exclude));
+		List<string> excluded = new ArrayList<string>(activeAddresses.size());
+		for (String activeAddress : activeAddresses)
+			excluded.add(new string(activeAddress));
 
-		sql_bool where = lastMessageAt.get().sql_date().operatorMore(date.Min.sql_date()).operatorAnd(address.z8_inVector(notIn).operatorNot());
+		MessageQueue messages = MessageQueue.newInstance();
+		TransportQueue transports = TransportQueue.newInstance();
+		Set<String> pending = readPendingAddresses(messages.address.get(), messages.processing.get(), excluded);
+		pending.addAll(readPendingAddresses(transports.address.get(), transports.processed.get(), excluded));
+		if (pending.isEmpty())
+			return Collections.emptyList();
 
-		read(Arrays.<Field>asList(address), Arrays.<Field>asList(lastSendAt.get()), where, limit);
+		Map<String, Long> lastSendTimes = readLastSendTimes(pending, limit);
+		boolean roomForNewDomains = lastSendTimes.size() < limit;
+		Comparator<String> byLastSend = Comparator.comparingLong(
+				value -> lastSendTimes.getOrDefault(value.toLowerCase(Locale.ROOT), date.Min.getTicks()));
+		return pending.stream()
+				.filter(value -> roomForNewDomains || lastSendTimes.containsKey(value.toLowerCase(Locale.ROOT)))
+				.sorted(byLastSend.thenComparing(Comparator.naturalOrder()))
+				.limit(limit)
+				.collect(Collectors.toList());
+	}
 
+	private Set<String> readPendingAddresses(StringField address, BoolField state, List<string> excluded) {
+		Query queue = address.owner();
+		queue.setConnection(getConnection());
+		List<Field> fields = Collections.<Field>singletonList(address);
+		SqlToken where = new And(new IsNot(state), address.notInVector(excluded));
+		Set<String> pending = new HashSet<String>();
+
+		address.aggregation = Aggregation.Distinct;
+		try {
+			if (!queue.aggregate(fields, where))
+				return pending;
+
+			@SuppressWarnings("unchecked")
+			Collection<string> addresses = address.z8_array();
+			for (string value : addresses) {
+				if (!value.isEmpty())
+					pending.add(value.get());
+			}
+		} finally {
+			queue.close();
+		}
+		return pending;
+	}
+
+	private Map<String, Long> readLastSendTimes(Set<String> pending, int limit) {
+		Set<string> domainNames = new HashSet<string>();
+		for (String value : pending)
+			domainNames.add(new string(value.toLowerCase(Locale.ROOT)));
+
+		Expression domainName = new Expression(new Lower(address.get()), FieldType.String);
+		DatetimeField lastSend = lastSendAt.get();
+		Expression sendTime = new Expression(new If(new IsNull(lastSend), date.Min.sql_date(), lastSend.sql_date()), FieldType.Datetime);
+		List<Field> order = Arrays.<Field>asList(sendTime, domainName);
+		Map<String, Long> times = new HashMap<String, Long>();
+		read(order, order, Collections.<Field>singletonList(domainName), new InVector(domainName, domainNames), null, 0, limit);
 		while (next())
-			result.add(address.get().get());
+			times.put(domainName.string().get(), sendTime.date().getTicks());
 
-		close();
-
-		return result;
+		return times;
 	}
 
 	public Set<String> getNonUpdated() {
@@ -362,6 +417,10 @@ public class Domains extends Table {
 
 	public void updateLastMessage(Collection<String> domains, date value) {
 		updateDatetimeField(domains, lastMessageAt.get(), value);
+	}
+
+	public void updateLastSend(String domain, date value) {
+		updateLastSend(Arrays.asList(domain), value);
 	}
 
 	public void updateLastSend(Collection<String> domains, date value) {
