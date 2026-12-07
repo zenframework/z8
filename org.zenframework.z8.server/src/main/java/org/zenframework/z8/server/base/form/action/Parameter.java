@@ -129,9 +129,11 @@ public class Parameter extends OBJECT implements IParameter {
 			writer.finishArray();
 		} else
 			writer.writeProperty(Json.value, (primary)value);
-		
+
 		writer.startObject(Json.field);
 		writer.writeProperty(Json.header, text);
+		writer.writeProperty(Json.ui, ui());
+
 		if(source != null) {
 			source.get().writeMeta(writer);
 		} else {
@@ -179,13 +181,13 @@ public class Parameter extends OBJECT implements IParameter {
 	static public Parameter.CLASS<? extends Parameter> z8_create(string name, primary value) {
 		return z8_create(name, value, bool.True);
 	}
-	
+
 	static public Parameter.CLASS<? extends Parameter> z8_create(string name, primary value, ParameterSource.CLASS<? extends ParameterSource> source) {
 		 Parameter.CLASS<? extends Parameter> parameter = z8_create(name, value);
 		 parameter.get().source = source;
 		 return parameter;
 	}
-	
+
 	static public Parameter.CLASS<? extends Parameter> z8_create(string name, FieldType type, bool visible) {
 		Parameter.CLASS<Parameter> parameter = new Parameter.CLASS<Parameter>();
 		parameter.get().text = name;
