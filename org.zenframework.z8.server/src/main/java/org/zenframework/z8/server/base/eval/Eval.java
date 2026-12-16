@@ -1,7 +1,5 @@
 package org.zenframework.z8.server.base.eval;
 
-import org.zenframework.z8.server.base.json.parser.JsonArray;
-import org.zenframework.z8.server.base.json.parser.JsonObject;
 import org.zenframework.z8.server.expression.DefaultContext;
 import org.zenframework.z8.server.expression.Value;
 import org.zenframework.z8.server.runtime.IObject;
@@ -42,14 +40,8 @@ public class Eval extends OBJECT {
 	}
 
 	@SuppressWarnings("unchecked")
-	public Eval.CLASS<? extends Eval> z8_setVariable(string name, JsonObject.CLASS<? extends JsonObject> value) {
-		context.setVariable(name.get(), value != null ? value.get().get() : null);
-		return (Eval.CLASS<? extends Eval>) getCLASS();
-	}
-
-	@SuppressWarnings("unchecked")
-	public Eval.CLASS<? extends Eval> z8_setVariable(string name, JsonArray.CLASS<? extends JsonArray> value) {
-		context.setVariable(name.get(), value.get().get());
+	public Eval.CLASS<? extends Eval> z8_setVariable(string name, OBJECT.CLASS<? extends OBJECT> value) {
+		context.setVariable(name.get(), value != null ? value.get() : null);
 		return (Eval.CLASS<? extends Eval>) getCLASS();
 	}
 
