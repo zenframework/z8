@@ -73,7 +73,8 @@ public class WebServer extends RmiServer implements IWebServer {
 	}
 
 	@Override
-	public void start() {
+	public void start() throws RemoteException {
+		super.start();
 		try {
 			server.start();
 		} catch (Exception e) {
