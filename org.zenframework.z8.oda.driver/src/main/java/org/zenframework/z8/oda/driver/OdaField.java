@@ -270,6 +270,11 @@ public class OdaField implements IField {
 	}
 
 	@Override
+	public int compareTo(IObject o) {
+		return -1;
+	}
+
+	@Override
 	public String sqlType(DatabaseVendor vendor) {
 		throw new UnsupportedOperationException();
 	}

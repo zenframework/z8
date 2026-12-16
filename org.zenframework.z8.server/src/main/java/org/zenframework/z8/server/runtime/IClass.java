@@ -1,6 +1,6 @@
 package org.zenframework.z8.server.runtime;
 
-public interface IClass<TYPE extends IObject> extends IAttributed {
+public interface IClass<TYPE extends IObject> extends IAttributed, Comparable<IClass<TYPE>> {
 	public final static int Constructor = -1;
 	public final static int Constructor1 = 0;
 	public final static int Constructor2 = 1;

@@ -203,7 +203,7 @@ public class EntityTable extends Table {
 		List<EntityTable> dependencies = new LinkedList<EntityTable>();
 
 		for (Field.CLASS<Field> field : getLinks()) {
-			ILink link = (ILink) field;
+			ILink link = (ILink) field.get();
 			Query query = link.getQuery();
 
 			if (query instanceof EntityTable && query.hasAttribute(AttrEntity))

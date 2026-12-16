@@ -318,6 +318,12 @@ public class OBJECT extends RequestTarget implements IObject, RmiSerializable {
 		return str != null ? str.get() : "null";
 	}
 
+	@Override
+	@SuppressWarnings("unchecked")
+	public int compareTo(IObject o) {
+		return o instanceof OBJECT ? z8_compare((OBJECT.CLASS<? extends OBJECT>) o.getCLASS()).getInt() : -1;
+	}
+
 	public bool operatorEqu(OBJECT.CLASS<? extends OBJECT> object) {
 		return new bool(this == object.get());
 	}
@@ -436,6 +442,10 @@ public class OBJECT extends RequestTarget implements IObject, RmiSerializable {
 
 	public string z8_toString() {
 		return new string("");
+	}
+
+	public integer z8_compare(OBJECT.CLASS<? extends OBJECT> o) {
+		return integer.MinusOne;
 	}
 
 	public void z8_write(org.zenframework.z8.server.base.json.JsonWriter.CLASS<? extends org.zenframework.z8.server.base.json.JsonWriter> writer) {}

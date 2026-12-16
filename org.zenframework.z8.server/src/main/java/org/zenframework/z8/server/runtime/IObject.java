@@ -2,7 +2,7 @@ package org.zenframework.z8.server.runtime;
 
 import java.util.Collection;
 
-public interface IObject extends IAttributed {
+public interface IObject extends IAttributed, Comparable<IObject> {
 	public int controlSum();
 
 	public IObject getContainer();

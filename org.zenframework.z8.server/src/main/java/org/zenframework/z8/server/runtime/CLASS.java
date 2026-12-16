@@ -394,6 +394,11 @@ public class CLASS<TYPE extends IObject> implements IClass<TYPE>, Any {
 		return object != null ? object.toString() : "null";
 	}
 
+	@Override
+	public int compareTo(IClass<TYPE> o) {
+		return o != null ? get().compareTo(o.get()) : -1;
+	}
+
 	public String icon() {
 		return getAttribute(Icon);
 	}
