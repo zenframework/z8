@@ -826,6 +826,10 @@ public class Query extends OBJECT {
 		setWhere(new Filter(json, this).where());
 	}
 
+	final public void resetWhere() {
+		setWhere((SqlToken) null);
+	}
+
 	final public void addWhere(String json) {
 		addWhere(new Filter(json, this).where());
 	}
@@ -1211,6 +1215,10 @@ public class Query extends OBJECT {
 
 	public void z8_setWhere(RCollection<string> json) {
 		setWhere(string.unwrap(json));
+	}
+
+	public void z8_resetWhere() {
+		resetWhere();
 	}
 
 	public void z8_addHaving(sql_bool having) {
