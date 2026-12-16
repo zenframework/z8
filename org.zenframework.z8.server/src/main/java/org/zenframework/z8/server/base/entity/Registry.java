@@ -1,10 +1,10 @@
 package org.zenframework.z8.server.base.entity;
 
-import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedList;
 import java.util.Map;
+import java.util.Set;
 
 import org.zenframework.z8.server.db.ConnectionManager;
 import org.zenframework.z8.server.engine.ApplicationServer;
@@ -52,7 +52,7 @@ public class Registry extends OBJECT {
 
 	private final Map<String, EntityTable> tables = new HashMap<String, EntityTable>();
 	private final Map<guid, Entity> entities = new HashMap<guid, Entity>();
-	private final Collection<Entity> newEntities = new LinkedList<Entity>();
+	private final Set<Entity> newEntities = new HashSet<Entity>();
 
 	private boolean checked = true;
 
@@ -203,6 +203,10 @@ public class Registry extends OBJECT {
 	@Override
 	public String toString() {
 		return "Registry[" + Thread.currentThread().getName() + ']';
+	}
+
+	void resetChecked() {
+		checked = false;
 	}
 
 	private void updateRequest() {

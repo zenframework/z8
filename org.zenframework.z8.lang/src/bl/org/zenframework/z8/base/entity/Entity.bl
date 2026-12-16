@@ -59,6 +59,8 @@ public class Entity extends Object {
 	public bool getBool(string key);
 	public date getDate(string key);
 	public datespan getDatespan(string key);
+	public bitset getBitset(string key);
+	public vector getVector(string key);
 	public JsonObject getJsonObject(string key);
 	public JsonArray getJsonArray(string key);
 

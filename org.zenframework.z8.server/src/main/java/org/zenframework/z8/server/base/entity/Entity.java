@@ -17,6 +17,7 @@ import org.zenframework.z8.server.runtime.IObject;
 import org.zenframework.z8.server.runtime.OBJECT;
 import org.zenframework.z8.server.runtime.RCollection;
 import org.zenframework.z8.server.runtime.RLinkedHashMap;
+import org.zenframework.z8.server.types.bitset;
 import org.zenframework.z8.server.types.bool;
 import org.zenframework.z8.server.types.date;
 import org.zenframework.z8.server.types.datespan;
@@ -25,6 +26,7 @@ import org.zenframework.z8.server.types.guid;
 import org.zenframework.z8.server.types.integer;
 import org.zenframework.z8.server.types.primary;
 import org.zenframework.z8.server.types.string;
+import org.zenframework.z8.server.types.vector;
 
 public class Entity extends OBJECT {
 	public static class CLASS<T extends Entity> extends OBJECT.CLASS<T> {
@@ -55,7 +57,7 @@ public class Entity extends OBJECT {
 	public Entity(IObject container) {
 		super(container);
 	}
-
+/*
 	@Override
 	public int hashCode() {
 		guid id = getEntityId();
@@ -78,8 +80,7 @@ public class Entity extends OBJECT {
 
 		return id.equals(objId);
 	}
-
-
+*/
 	@Override
 	public String toString() {
 		return z8_toString().get();
@@ -172,8 +173,14 @@ public class Entity extends OBJECT {
 	public Entity create(guid entityId) {
 		if (!isNull())
 			throw new RuntimeException("Entity.create(): already created with Id '" + getEntityId() + "'");
+
 		set(EntityId, entityId);
+
+		if (registry != null)
+			registry.resetChecked();
+
 		onCreate();
+
 		return this;
 	}
 
@@ -312,6 +319,16 @@ public class Entity extends OBJECT {
 	public datespan getDatespan(string key) {
 		primary value = get(key);
 		return value == null || value instanceof datespan ? (datespan) value : new datespan(value.toString());
+	}
+
+	public bitset getBitset(string key) {
+		primary value = get(key);
+		return (bitset) value; // TODO Conversion
+	}
+
+	public vector getVector(string key) {
+		primary value = get(key);
+		return (vector) value; // TODO Conversion
 	}
 
 	public org.zenframework.z8.server.json.parser.JsonObject getJsonObject(string key) {
@@ -666,6 +683,14 @@ public class Entity extends OBJECT {
 
 	public datespan z8_getDatespan(string key) {
 		return getDatespan(key);
+	}
+
+	public bitset z8_getBitset(string key) {
+		return getBitset(key);
+	}
+
+	public vector z8_getVector(string key) {
+		return getVector(key);
 	}
 
 	public JsonObject.CLASS<JsonObject> z8_getJsonObject(string key) {
