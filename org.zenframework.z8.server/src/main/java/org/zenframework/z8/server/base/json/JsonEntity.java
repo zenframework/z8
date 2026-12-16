@@ -2,6 +2,7 @@ package org.zenframework.z8.server.base.json;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,6 +35,10 @@ public class JsonEntity extends OBJECT {
 
 	public JsonEntity(IObject container) {
 		super(container);
+	}
+
+	public JsonObject.CLASS<? extends JsonObject> JsonObject() {
+		return JsonObject.getJsonObject(toJson());
 	}
 
 	public void operatorAssign(JsonObject.CLASS<? extends JsonObject> source) {
@@ -166,9 +171,9 @@ public class JsonEntity extends OBJECT {
 		return json;
 	}
 
-	@SuppressWarnings("rawtypes")
+	@SuppressWarnings({ "rawtypes" })
 	private static org.zenframework.z8.server.json.parser.JsonObject mapToJson(RLinkedHashMap<?, ?> map) {
-		Map.Entry first = map.entrySet().iterator().next();
+		Map.Entry first = (Map.Entry) firstElement(map.entrySet());
 
 		if (first == null || !(first.getKey() instanceof string)
 				|| !(first.getValue() instanceof primary || first.getValue() instanceof OBJECT.CLASS
@@ -285,4 +290,7 @@ public class JsonEntity extends OBJECT {
 		return !Modifier.isStatic(field.getModifiers()) && field.getDeclaringClass() != OBJECT.class;
 	}
 
+	private static <T> T firstElement(Collection<T> c) {
+		return c != null && !c.isEmpty() ? c.iterator().next() : null;
+	}
 }
