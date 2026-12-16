@@ -64,7 +64,8 @@ public class JsonObject extends OBJECT {
 	public JsonObject.CLASS<JsonObject> operatorAdd(JsonObject.CLASS<? extends JsonObject> x) {
 		JsonObject.CLASS<JsonObject> y = new JsonObject.CLASS<JsonObject>();
 		y.get().get().putAll(object);
-		y.get().get().putAll(x.get().get());
+		if (x != null)
+			y.get().get().putAll(x.get().get());
 		return y;
 	}
 
@@ -94,7 +95,8 @@ public class JsonObject extends OBJECT {
 	}
 
 	public string z8_getString(string name) {
-		return new string(object.getString(name));
+		String value = object.getString(name);
+		return value != null ? new string(value) : null;
 	}
 
 	public integer z8_getInt(string name) {
@@ -156,13 +158,13 @@ public class JsonObject extends OBJECT {
 
 	@SuppressWarnings("unchecked")
 	public JsonObject.CLASS<? extends JsonObject> z8_set(string name, JsonArray.CLASS<? extends JsonArray> value) {
-		object.put(name.get(), value.get().get());
+		object.put(name.get(), value != null ? value.get().get() : null);
 		return (JsonObject.CLASS<? extends JsonObject>) getCLASS();
 	}
 
 	@SuppressWarnings("unchecked")
 	public JsonObject.CLASS<? extends JsonObject> z8_set(string name, JsonObject.CLASS<? extends JsonObject> value) {
-		object.put(name.get(), value.get().getInternalObject());
+		object.put(name.get(), value != null ? value.get().get() : null);
 		return (JsonObject.CLASS<? extends JsonObject>) getCLASS();
 	}
 
@@ -174,6 +176,13 @@ public class JsonObject extends OBJECT {
 	@SuppressWarnings("unchecked")
 	public JsonObject.CLASS<? extends JsonObject> z8_remove(string name) {
 		object.remove(name.get());
+		return (JsonObject.CLASS<? extends JsonObject>) getCLASS();
+	}
+
+	@SuppressWarnings("unchecked")
+	public JsonObject.CLASS<? extends JsonObject> z8_removeAll(RCollection<string> names) {
+		for (string name : names)
+			object.remove(name.get());
 		return (JsonObject.CLASS<? extends JsonObject>) getCLASS();
 	}
 

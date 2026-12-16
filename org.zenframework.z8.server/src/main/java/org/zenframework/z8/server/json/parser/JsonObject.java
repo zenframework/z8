@@ -280,7 +280,7 @@ public class JsonObject extends HashMap<String, Object> {
 				sb.append("\\r");
 				break;
 			default:
-				if(c < ' ' || (c >= '\u0080' && c < '\u00a0') || (c >= '\u2000' && c < '\u2100')) {
+				if(c < ' ' || (c >= '\u0080' && c < '\u00a0')) { // || (c >= '\u2000' && c < '\u2100')) {
 					hhhh = "000" + Integer.toHexString(c);
 					sb.append("\\u" + hhhh.substring(hhhh.length() - 4));
 				} else
@@ -488,7 +488,7 @@ public class JsonObject extends HashMap<String, Object> {
 		if (type == integer.class)
 			return asInteger(o);
 		if (type == string.class)
-			return new string(asString(o));
+			return o != null ? new string(asString(o)) : null;
 		throw new UnsupportedOperationException(type.getName());
 	}
 

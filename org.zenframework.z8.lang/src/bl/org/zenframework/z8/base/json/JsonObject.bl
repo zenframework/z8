@@ -40,6 +40,7 @@ public class JsonObject extends Object {
 	public JsonObject set(Field field);
 
 	public JsonObject remove(string name);
+	public JsonObject removeAll(string[] names);
 
 	public static JsonObject parse(string source);
 

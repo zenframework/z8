@@ -81,7 +81,8 @@ public class JsonArray extends OBJECT {
 	}
 
 	public string z8_getString(integer i) {
-		return new string(array.getString(i.getInt()));
+		String value = array.getString(i.getInt());
+		return value != null ? new string(value) : null;
 	}
 
 	public integer z8_getInt(integer i) {
