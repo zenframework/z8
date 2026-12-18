@@ -25,6 +25,7 @@ import org.zenframework.z8.server.engine.Database;
 import org.zenframework.z8.server.engine.RmiIO;
 import org.zenframework.z8.server.engine.RmiSerializable;
 import org.zenframework.z8.server.engine.Session;
+import org.zenframework.z8.server.json.JsonSerializer;
 import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.request.IRequest;
 import org.zenframework.z8.server.request.Request;
@@ -65,6 +66,7 @@ abstract public class Message extends OBJECT implements RmiSerializable, Seriali
 		public CLASS(IObject container) {
 			super(container);
 			setJavaClass(Message.class);
+			setAttribute(JsonSerializer.JsonSerializerAttribute, MessageJsonSerializer.class.getName());
 		}
 
 		@Override
