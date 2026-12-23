@@ -16,6 +16,8 @@ public interface Json {
 	static public string server = new string("server");
 	static public string service = new string("service");
 	static public string retry = new string("retry");
+	static public string cancel = new string("cancel");
+	static public string cancelled = new string("cancelled");
 	static public string ip = new string("ip");
 	static public string redirect = new string("redirect");
 

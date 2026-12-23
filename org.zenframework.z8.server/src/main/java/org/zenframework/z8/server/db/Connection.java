@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.zenframework.z8.server.config.ServerConfig;
 import org.zenframework.z8.server.db.dialect.DatabaseDialect;
+import org.zenframework.z8.server.engine.ApplicationServer;
 import org.zenframework.z8.server.engine.IDatabase;
 import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.types.datespan;
@@ -272,6 +273,9 @@ public class Connection {
 	}
 
 	private void checkAndReconnect(SQLException exception) throws SQLException {
+		if(ApplicationServer.getRequest() != null)
+			ApplicationServer.getRequest().checkCancelled();
+
 		String message = exception.getMessage();
 		String sqlState = exception.getSQLState();
 		int errorCode = exception.getErrorCode();
@@ -445,14 +449,15 @@ public class Connection {
 
 	public ResultSet executeQuery(Statement statement) throws SQLException {
 		try {
-			ResultSet resultSet = doExecuteQuery(statement);
 			statements.put(statement.getId(), statement);
+			ResultSet resultSet = doExecuteQuery(statement);
 			lastStatement = statement.sql();
 			return resultSet;
 		} catch(SQLException e) {
 			checkAndReconnect(e);
 			statement.safeClose();
 			statement.prepare();
+			statements.put(statement.getId(), statement);
 			return doExecuteQuery(statement);
 		}
 	}

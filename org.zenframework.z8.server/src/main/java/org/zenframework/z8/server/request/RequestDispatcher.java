@@ -49,7 +49,8 @@ public class RequestDispatcher implements Runnable {
 			writer.finishArray();
 
 			IMonitor monitor = request.getMonitor();
-			monitor.error(exception);
+			if(!request.isCancelled())
+				monitor.error(exception);
 
 			try {
 				monitor.writeResponse(writer);
