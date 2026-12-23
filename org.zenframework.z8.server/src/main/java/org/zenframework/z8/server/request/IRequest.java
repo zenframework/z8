@@ -2,14 +2,20 @@ package org.zenframework.z8.server.request;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CancellationException;
 
 import org.zenframework.z8.server.engine.EventsLevel;
 import org.zenframework.z8.server.engine.ISession;
 import org.zenframework.z8.server.json.Json;
+import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.request.actions.RequestAction;
 import org.zenframework.z8.server.types.encoding;
 import org.zenframework.z8.server.types.file;
@@ -23,6 +29,37 @@ public abstract class IRequest {
 	private List<EventsLevel> levels = new ArrayList<EventsLevel>();
 	private RequestTarget target;
 	private RequestAction action;
+	private volatile boolean cancelled;
+	private Set<Statement> statements = new HashSet<Statement>();
+
+	public boolean isCancelled() {
+		return cancelled;
+	}
+
+	public void checkCancelled() {
+		if(cancelled)
+			throw new CancellationException("Запрос прерван пользователем");
+	}
+
+	public synchronized void registerStatement(Statement statement) {
+		checkCancelled();
+		statements.add(statement);
+	}
+
+	public synchronized void unregisterStatement(Statement statement) {
+		statements.remove(statement);
+	}
+
+	public synchronized void cancel() {
+		cancelled = true;
+		for(Statement statement : statements) {
+			try {
+				statement.cancel();
+			} catch(SQLException e) {
+				Trace.logError(e);
+			}
+		}
+	}
 
 	public String getParameter(string key) {
 		Map<string, string> parameters = getParameters();

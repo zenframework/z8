@@ -11,8 +11,10 @@ import java.sql.Types;
 
 import org.zenframework.z8.server.base.table.value.Field;
 import org.zenframework.z8.server.base.table.value.TimestampField;
+import org.zenframework.z8.server.engine.ApplicationServer;
 import org.zenframework.z8.server.engine.IDatabase;
 import org.zenframework.z8.server.logs.Trace;
+import org.zenframework.z8.server.request.IRequest;
 import org.zenframework.z8.server.types.binary;
 import org.zenframework.z8.server.types.bool;
 import org.zenframework.z8.server.types.date;
@@ -33,6 +35,7 @@ public abstract class Statement {
 	private String sql;
 	private int priority;
 	private PreparedStatement preparedStatement;
+	private IRequest request;
 
 	protected abstract PreparedStatement createPreparedStatement(Connection connection, String sql) throws SQLException;
 	protected abstract void prepare() throws SQLException;
@@ -72,7 +75,16 @@ public abstract class Statement {
 	}
 
 	public PreparedStatement preparedStatement() throws SQLException {
-		return preparedStatement == null ? preparedStatement = createPreparedStatement(connection, sql) : preparedStatement;
+		if(request == null)
+			request = ApplicationServer.getRequest();
+		if(request != null)
+			request.checkCancelled();
+		if(preparedStatement == null)
+			preparedStatement = createPreparedStatement(connection, sql);
+		if(request != null)
+			request.registerStatement(preparedStatement);
+
+		return preparedStatement;
 	}
 
 	public ResultSet executeQuery() throws SQLException {
@@ -115,6 +127,9 @@ public abstract class Statement {
 
 		if(preparedStatement == null)
 			return;
+
+		if(request != null)
+			request.unregisterStatement(preparedStatement);
 
 		try {
 			preparedStatement.close();

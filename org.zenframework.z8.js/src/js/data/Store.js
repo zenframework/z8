@@ -591,7 +591,7 @@ Z8.define('Z8.data.Store', {
 		this.fireEvent('beforeLoad', this, params);
 
 		var loadCallback = function(response, success) {
-			var records = success ? this.initRecords(response.data || []) : [];
+			var records = response.cancelled ? this.records : success ? this.initRecords(response.data || []) : [];
 			this.fireEvent('load', this, records, success);
 			Z8.callback(callback, this, records, success);
 
@@ -669,15 +669,29 @@ Z8.define('Z8.data.Store', {
 	sendLoadRequest: function(params, callback) {
 		this.loading++;
 		var loadIndex = this.loadIndex;
+		var requests = this.loadRequests = this.loadRequests || [];
+		var request;
 
 		var sendCallback = function(response, success) {
 			this.loading--;
-			if(loadIndex != this.loadIndex)
-				return;
-			Z8.callback(callback, response, success);
+			requests.remove(request);
+			try {
+				if(loadIndex == this.loadIndex)
+					Z8.callback(callback, response, success);
+			} finally {
+				this.fireEvent('loadEnd', this, response, success);
+			}
 		};
 
-		HttpRequest.send(params, { fn: sendCallback, scope: this });
+		request = HttpRequest.send(params, { fn: sendCallback, scope: this });
+		requests.push(request);
+		this.fireEvent('loadStart', this);
+	},
+
+	cancelLoad: function() {
+		var requests = (this.loadRequests || []).slice();
+		for(var i = 0; i < requests.length; i++)
+			requests[i].cancel();
 	},
 
 	loadData: function(data) {

@@ -18,6 +18,7 @@ import org.zenframework.z8.server.base.table.value.GuidField;
 import org.zenframework.z8.server.base.table.value.IntegerField;
 import org.zenframework.z8.server.base.table.value.StringField;
 import org.zenframework.z8.server.base.table.value.TextField;
+import org.zenframework.z8.server.engine.ApplicationServer;
 import org.zenframework.z8.server.logs.Trace;
 import org.zenframework.z8.server.types.binary;
 import org.zenframework.z8.server.types.bool;
@@ -45,6 +46,9 @@ public class Cursor {
 	}
 
 	public boolean next() throws SQLException {
+		if(ApplicationServer.getRequest() != null)
+			ApplicationServer.getRequest().checkCancelled();
+
 		return resultSet.next();
 	}
 

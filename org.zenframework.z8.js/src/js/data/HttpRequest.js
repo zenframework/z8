@@ -43,7 +43,9 @@ Z8.define('Z8.data.HttpRequest', {
 		},
 
 		send: function(params, callback, type, info) {
-			new HttpRequest().send(params, callback, type, info);
+			var request = new HttpRequest();
+			request.send(params, callback, type, info);
+			return request;
 		},
 
 		upload: function(params, files, callback) {
@@ -54,6 +56,7 @@ Z8.define('Z8.data.HttpRequest', {
 
 	constructor: function(config) {
 		this.callParent(config);
+		this.operation = this.operation || this;
 
 		var xhr = this.xhr = new XMLHttpRequest();
 
@@ -64,6 +67,7 @@ Z8.define('Z8.data.HttpRequest', {
 	},
 
 	send: function(data, callback, type, info) {
+		this.operation.currentRequest = this;
 		this.data = data;
 		this.callback = callback;
 		this.type = type || '';
@@ -78,13 +82,16 @@ Z8.define('Z8.data.HttpRequest', {
 	},
 
 	onLoad: function() {
+		if(!this.isCurrent())
+			return;
+
 		this.isLoaded = true;
 
 		var xhr = this.xhr;
 
 		var contentType = xhr.getResponseHeader('content-type');
 		if(contentType == null || contentType.indexOf('application/json') == -1) {
-			Z8.callback(this.callback, { text: xhr.response, data: xhr.response }, xhr.status == HttpRequest.status.Success, this.info);
+			this.complete({ text: xhr.response, data: xhr.response }, xhr.status == HttpRequest.status.Success);
 			return;
 		}
 
@@ -108,8 +115,10 @@ Z8.define('Z8.data.HttpRequest', {
 	},
 
 	processJsonResponse: function(json) {
-		var response = {};
+		if(!this.isCurrent())
+			return;
 
+		var response = {};
 		try {
 			response = JSON.decode(json);
 		} catch(exception) {
@@ -117,20 +126,58 @@ Z8.define('Z8.data.HttpRequest', {
 			return;
 		}
 
-		if(response.success) {
-			if(response.retry == null) {
-				Z8.callback(this.callback, response, true, this.info);
-				this.processResponse(response);
-			} else
-				HttpRequest.send({ retry: response.retry, session: response.session, server: response.server }, this.callback, this.type, this.info);
+		if(response.retry != null && response.success) {
+			this.operation.retry = { retry: response.retry, session: response.session, server: response.server };
+			this.sendRetry();
+		} else if(response.cancelled || response.success) {
+			this.complete(response, response.success);
 		} else if(response.status == HttpRequest.status.Redirect) {
 			var redirect = response.redirect;
 			window.location.href = redirect;
 		} else if(!this.relogin(response.status)) {
 			response.info = response.info || {};
-			Z8.callback(this.callback, response, false, this.info);
-			this.processResponse(response);
+			this.complete(response, false);
 		}
+	},
+
+	isCurrent: function() {
+		return !this.operation.completed && this.operation.currentRequest == this;
+	},
+
+	complete: function(response, success) {
+		if(!this.isCurrent())
+			return;
+
+		var operation = this.operation;
+		operation.completed = true;
+		if(response.cancelled || success && operation.cancelRequested) {
+			response = { cancelled: true, info: {} };
+			success = false;
+		}
+
+		Z8.callback(this.callback, response, success, this.info);
+		if(!response.cancelled && response.info != null)
+			this.processResponse(response);
+	},
+
+	cancel: function() {
+		var operation = this.operation;
+		if(operation.completed || operation.cancelRequested)
+			return;
+
+		operation.cancelRequested = true;
+		if(operation.retry != null)
+			operation.currentRequest.sendRetry();
+	},
+
+	sendRetry: function() {
+		var operation = this.operation;
+		var params = Object.assign({}, operation.retry);
+		if(operation.cancelRequested)
+			params.cancel = true;
+
+		var request = new HttpRequest({ operation: operation });
+		request.send(params, this.callback, this.type, this.info);
 	},
 
 	onLoadEnd: function() {
@@ -158,7 +205,10 @@ Z8.define('Z8.data.HttpRequest', {
 	},
 
 	onRelogin: function() {
-		HttpRequest.send(this.data, this.callback, this.type, this.info);
+		if(this.isCurrent()) {
+			var request = new HttpRequest({ operation: this.operation });
+			request.send(this.data, this.callback, this.type, this.info);
+		}
 	},
 
 	encodeData: function(data) {
@@ -200,10 +250,12 @@ Z8.define('Z8.data.HttpRequest', {
 	},
 
 	processException: function(exception) {
+		if(!this.isCurrent())
+			return;
+
 		var messages = [{ time: new Date(), type: 'error', text: exception.message }];
 		var response = { info: { messages: messages } };
 
-		Z8.callback(this.callback, response, false, this.info);
-		this.processResponse(response);
+		this.complete(response, false);
 	}
 });
