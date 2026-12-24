@@ -124,3 +124,94 @@ Z8.define('Z8.application.sidebar.Sidebar', {
 			this.callParent(event, target);
 	}
 });
+
+(function () {
+	'use strict';
+
+	function init() {
+		var root = document.documentElement;
+		if (getComputedStyle(root).getPropertyValue('--sidebar-native').trim() === '1') return;
+
+		var selector = '.viewport > .menu';
+		var pending = false;
+		var moving = new Set();
+
+		function update() {
+			pending = false;
+			document.querySelectorAll(selector + '.open:not(.disabled) > .item.active > .submenu')
+				.forEach(function (submenu) {
+					var item = submenu.parentElement;
+					var row = item.getBoundingClientRect();
+					var panel = item.parentElement.getBoundingClientRect();
+					var start = Math.max(0, panel.top);
+					var end = Math.min(root.clientHeight, panel.bottom);
+					var style = submenu.style;
+
+					if (row.bottom <= start || row.top >= end || end <= start) {
+						style.visibility = 'hidden';
+						return;
+					}
+
+					style.removeProperty('visibility');
+					style.setProperty('--sidebar-limit', (end - start) + 'px');
+					style.setProperty('--sidebar-x', (panel.right - 2) + 'px');
+					var height = submenu.getBoundingClientRect().height;
+					var top = Math.max(start, Math.min(row.top, end - height));
+					style.setProperty('--sidebar-y', top + 'px');
+				});
+
+			moving.forEach(function (menu) {
+				if (!menu.isConnected) moving.delete(menu);
+			});
+			if (moving.size) schedule();
+		}
+
+		function schedule() {
+			if (pending) return;
+			pending = true;
+			window.requestAnimationFrame(update);
+		}
+
+		function transition(event) {
+			if (event.propertyName !== 'left') return;
+			if (event.type === 'transitionstart' && event.target.matches(selector)) {
+				moving.add(event.target);
+			} else {
+				moving.delete(event.target);
+			}
+			schedule();
+		}
+
+		document.addEventListener('transitionstart', transition);
+		document.addEventListener('transitionend', transition);
+		document.addEventListener('transitioncancel', transition);
+		window.addEventListener('resize', schedule);
+		document.addEventListener('scroll', function (event) {
+			if (event.target === document || event.target.matches(selector)) schedule();
+		}, true);
+
+		// Меню может появиться после авторизации или обновиться частично.
+		var observer = new MutationObserver(function (records) {
+			if (records.some(function (record) {
+				return record.target.closest(selector) ||
+					Array.prototype.some.call(record.addedNodes, function (node) {
+						return node.nodeType === 1 &&
+							(node.matches(selector) || node.querySelector(selector));
+					});
+			})) schedule();
+		});
+		observer.observe(document.body, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['class']
+		});
+		update();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', init, { once: true });
+	} else {
+		init();
+	}
+})();

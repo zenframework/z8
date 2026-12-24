@@ -25,6 +25,8 @@
 }
 
 .viewport>.menu.open {
+	overflow-x: hidden;
+	overflow-y: auto;
 	padding-right: 0;
 	left: 0;
 	-webkit-transition: left .3s;
@@ -116,19 +118,22 @@
 }
 
 .viewport>.menu .item>.submenu {
-	position: absolute;
+	position: fixed;
 	display: none;
-	top: 0;
-	left: calc(17.71428571em - 1px);
+	top: var(--sidebar-y, 2.85714286em);
+	left: var(--sidebar-x, calc(17.85714285em - 1px));
 	background-color: #222;
 	width: 21.42857142em;
-	min-height: 8.35714285em;
+	max-height: var(--sidebar-limit, calc(100vh - 2.85714286em));
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	-webkit-box-shadow: 3px 0 6px rgba(0, 0, 0, 0.100);
 	box-shadow: 3px 0 6px rgba(0, 0, 0, 0.100);
 	z-index: 10000;
 }
 
-.viewport>.menu>.item.active>.submenu {
+.viewport>.menu.open>.item.active>.submenu {
 	display: block;
 }
 
@@ -138,4 +143,66 @@
 
 .viewport>.menu .submenu>.item>.text {
 	width: 16.42857142em;
+}
+
+@supports (anchor-name: --sidebar-panel)
+	and (anchor-scope: --sidebar-row)
+	and (position-anchor: --sidebar-row)
+	and (top: max(anchor(top), anchor(--sidebar-panel top)))
+	and (left: calc(anchor(--sidebar-panel right) - 2px))
+	and (max-height: anchor-size(--sidebar-panel height))
+	and (position-try-fallbacks: --sidebar-up)
+	and (position-visibility: anchors-visible) {
+
+	:root { --sidebar-native: 1; }
+
+	.viewport>.menu {
+		anchor-name: --sidebar-panel;
+		anchor-scope: --sidebar-panel;
+	}
+
+	.viewport>.menu>.item {
+		anchor-name: --sidebar-row;
+		anchor-scope: --sidebar-row;
+	}
+
+	.viewport>.menu>.item>.submenu {
+		position-anchor: --sidebar-row;
+		top: max(anchor(top), anchor(--sidebar-panel top));
+		left: calc(anchor(--sidebar-panel right) - 2px);
+		max-height: anchor-size(--sidebar-panel height);
+		position-try-fallbacks: --sidebar-up;
+		position-visibility: anchors-visible;
+	}
+
+	@position-try --sidebar-up {
+		top: auto;
+		bottom: 0;
+	}
+}
+
+.viewport>.menu::-webkit-scrollbar,
+.viewport>.menu .submenu::-webkit-scrollbar {
+	width: 8px;
+	background: #222;
+}
+
+.viewport>.menu::-webkit-scrollbar-thumb,
+.viewport>.menu .submenu::-webkit-scrollbar-thumb {
+	background: #666;
+	border: 1px solid #222;
+	border-radius: 4px;
+}
+
+.viewport>.menu::-webkit-scrollbar-thumb:hover,
+.viewport>.menu .submenu::-webkit-scrollbar-thumb:hover {
+	background: #999;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+	.viewport>.menu,
+	.viewport>.menu .submenu {
+		scrollbar-width: thin;
+		scrollbar-color: #666 #222;
+	}
 }
